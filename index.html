@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#e30a17" />
+  <meta name="description" content="Türkiye'yi Uçur — Siyasilerin kafalarıyla engellerin arasından süzül, çay, TOGG, köprü ve otoyol topla!" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Türkiye'yi Uçur" />
+  <title>Türkiye'yi Uçur</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div class="game-frame" id="gameFrame">
+      <canvas id="gameCanvas" aria-label="Türkiye'yi Uçur oyun alanı"></canvas>
+
+      <!-- Üst HUD (Oyun Sırasında Görünür) -->
+      <header class="hud" id="hud">
+        <div class="hud-left">
+          <button type="button" class="hud-character-pill" id="hudCharPill" title="Sesi dinlemek için tıkla">
+            <canvas id="hudCharMini" width="32" height="32"></canvas>
+            <span id="hudCharName">RTE</span>
+          </button>
+          <div class="hud-phase-badge" id="hudPhaseBadge">☀️ Sabah</div>
+        </div>
+
+        <div class="hud-score-wrap" id="hudScoreWrap">
+          <div class="hud-score" id="hudScore">0</div>
+          <div class="hud-best-inline" id="hudBestInline">Rekor: 0</div>
+        </div>
+
+        <div class="hud-right">
+          <button type="button" class="icon-btn" id="btnSound" aria-label="Sesi aç veya kapat" title="Ses Aç/Kapat (M)">
+            <span id="soundIcon">🔊</span>
+          </button>
+          <button type="button" class="icon-btn" id="btnPause" aria-label="Duraklat" title="Duraklat (P)" hidden>
+            <span>⏸️</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Boru Geçiş Özlü Söz Bandı (Oyun Sırasında Görünür, Tıklamayı Engellemez) -->
+      <div class="pipe-quote-banner" id="pipeQuoteBanner" aria-live="polite" hidden>
+        <span class="pipe-quote-author" id="pipeQuoteAuthor">RTE</span>
+        <span class="pipe-quote-text" id="pipeQuoteText"></span>
+      </div>
+
+      <!-- Başlangıç / Karakter Seçim Ekranı -->
+      <section class="overlay overlay-menu" id="menuOverlay" aria-label="Ana Menü">
+        <div class="menu-card">
+          <div class="brand-badge">🇹🇷 ARCADE UÇUŞ OYUNU</div>
+          <h1 class="game-title">
+            <span class="title-top">TÜRKİYE'Yİ</span>
+            <span class="title-bottom">UÇUR!</span>
+          </h1>
+          <p class="game-subtitle">
+            Karaktere tıkla sesini duy; engellerin arasından süzül, çay, köprü, otoyol ve TOGG topla!
+          </p>
+
+          <!-- Karakter Konuşma Balonu -->
+          <div class="voice-bubble" id="voiceBubble" aria-live="polite" hidden>
+            <span class="voice-speaker" id="voiceSpeaker">RTE:</span>
+            <span class="voice-text" id="voiceText"></span>
+          </div>
+
+          <div class="section-label">KİMİ UÇURACAKSIN? (SES İÇİN TEKRAR TIKLA)</div>
+          <div class="character-grid" id="characterGrid" role="radiogroup" aria-label="Karakter seçimi">
+            <!-- JS ile doldurulur -->
+          </div>
+
+          <div class="menu-stats">
+            <div class="stat-chip">
+              <span class="stat-label">Genel Rekor</span>
+              <strong class="stat-value" id="menuGlobalBest">0</strong>
+            </div>
+            <div class="stat-chip">
+              <span class="stat-label" id="menuSelectedBestLabel">RTE Rekoru</span>
+              <strong class="stat-value" id="menuSelectedBest">0</strong>
+            </div>
+          </div>
+
+          <button type="button" class="primary-btn" id="btnStart">
+            <span class="btn-icon">🚀</span>
+            <span>UÇUŞA GEÇ</span>
+          </button>
+
+          <div class="controls-hint">
+            <span><kbd>Space</kbd> / <kbd>↑</kbd> / Tıkla: Zıpla</span>
+            <span class="dot">•</span>
+            <span>🍵 Çay · 🚗 TOGG · 🌉 Köprü · 🛣️ Otoyol</span>
+          </div>
+
+          <div class="bgm-row">
+            <span class="bgm-label" id="bgmLabel">🎵 Fon:</span>
+            <div class="bgm-pills" id="bgmPills">
+              <button type="button" class="mini-action-btn bgm-pill active" data-bgm="mehter">Mehter</button>
+              <button type="button" class="mini-action-btn bgm-pill" data-bgm="melodik">Melodik</button>
+              <button type="button" class="mini-action-btn bgm-pill" data-bgm="turku">Türkü</button>
+            </div>
+            <button type="button" class="mini-action-btn" id="btnPickBgm" title="Kendi MP3 fon müziğini seç">📂 MP3</button>
+            <button type="button" class="mini-action-btn danger" id="btnResetBgm" title="Özel müziği kaldır" hidden>↺</button>
+            <button type="button" class="mini-action-btn pwa-install-btn" id="btnInstallPwa" title="Uygulama olarak yükle" hidden>📲 Yükle</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Hazır Ekranı (İlk Zıplama Bekleniyor) -->
+      <section class="overlay overlay-ready" id="readyOverlay" hidden>
+        <div class="ready-banner">
+          <div class="ready-title">HAZIR OL!</div>
+          <div class="ready-hint">Uçmak için <strong>Boşluk</strong> tuşuna bas veya <strong>tıkla</strong></div>
+          <div class="ready-tap-anim">👆</div>
+        </div>
+      </section>
+
+      <!-- Duraklatma Ekranı -->
+      <section class="overlay overlay-pause" id="pauseOverlay" hidden>
+        <div class="modal-card compact">
+          <h2>OYUN DURAKLATILDI</h2>
+          <p class="modal-desc">Kısa bir çay molası!</p>
+          <div class="modal-actions">
+            <button type="button" class="primary-btn" id="btnResume">▶️ Devam Et</button>
+            <button type="button" class="secondary-btn" id="btnPauseMenu">🏠 Karakter Seç</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Oyun Bitti Ekranı -->
+      <section class="overlay overlay-gameover" id="gameOverOverlay" hidden>
+        <div class="modal-card">
+          <div class="gameover-header">
+            <div class="gameover-badge" id="newRecordBadge" hidden>✨ YENİ REKOR!</div>
+            <h2 class="gameover-title">BİR TAKIM DIŞ GÜÇLER KAZANDI!</h2>
+            <p class="gameover-quip" id="gameOverQuip">Tekrar deneyip daha uzağa uç!</p>
+          </div>
+
+          <div class="scoreboard">
+            <div class="medal-box" id="medalBox">
+              <div class="medal-emoji" id="medalEmoji">🛫</div>
+              <div class="medal-name" id="medalName">Çaylak Pilot</div>
+            </div>
+
+            <div class="score-columns">
+              <div class="score-row">
+                <span class="score-label">Skor</span>
+                <strong class="score-num" id="finalScore">0</strong>
+              </div>
+              <div class="score-row">
+                <span class="score-label" id="finalCharBestLabel">Karakter Rekoru</span>
+                <strong class="score-num accent" id="finalCharBest">0</strong>
+              </div>
+              <div class="score-row">
+                <span class="score-label">Genel Rekor</span>
+                <strong class="score-num" id="finalGlobalBest">0</strong>
+              </div>
+              <div class="score-row small">
+                <span class="score-label">Bonuslar</span>
+                <strong class="score-num" id="finalBonuses">0 🍵</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="primary-btn" id="btnRestart">
+              <span>🔄 Tekrar Uç</span>
+            </button>
+            <button type="button" class="secondary-btn" id="btnChangeChar">
+              <span>🎭 Karakter Değiştir</span>
+            </button>
+          </div>
+          <div class="gameover-shortcut">Hızlı başlat: <kbd>Space</kbd> veya <kbd>Enter</kbd></div>
+        </div>
+      </section>
+
+      <!-- Gizli Fotoğraf, Ses & Fon Müziği Yükleme Inputları -->
+      <input type="file" id="photoFileInput" accept="image/*" hidden />
+      <input type="file" id="voiceFileInput" accept="audio/*" multiple hidden />
+      <input type="file" id="bgmFileInput" accept="audio/*" hidden />
+    </div>
+  </div>
+
+  <!-- Modüler scriptler (file:// ve http:// uyumlu) -->
+  <script defer src="js/audio.js?v=8"></script>
+  <script defer src="js/characters.js?v=2"></script>
+  <script defer src="js/background.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/main.js?v=5"></script>
+</body>
+</html>

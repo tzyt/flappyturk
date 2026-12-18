@@ -1,0 +1,10 @@
+services:
+  turkiyeyi-ucur:
+    image: nginx:alpine
+    container_name: turkiyeyi-ucur
+    restart: unless-stopped
+    ports:
+      - "8085:80"
+    volumes:
+      - "/home/y/Projeler/flappytürk:/usr/share/nginx/html:ro"
+      - "/home/y/Projeler/flappytürk/nginx.conf:/etc/nginx/conf.d/default.conf:ro"
